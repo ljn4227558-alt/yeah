@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover,minimum-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>LifeLog</title>
+<style>
+:root{--bg:#0f0f23;--surface:#1a1a2e;--card:#1e2a4a;--primary:#e94560;--accent:#00d2ff;--green:#3ecf8e;--yellow:#f5cd79;--text:#eaeaea;--text-sec:#a0a0b0;--text-muted:#6c6c80;--border:#2a2a4a;--danger:#ff6b6b;--safe-bottom:env(safe-area-inset-bottom,0px);--safe-top:env(safe-area-inset-top,0px)}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;outline:none}
+html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+input,textarea,button{font-family:inherit}
+.app{height:100%;display:flex;flex-direction:column;padding-top:var(--safe-top)}
+.content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:none;padding-bottom:calc(85px + var(--safe-bottom));scroll-behavior:smooth}
+@media(display-mode:standalone){.content{padding-bottom:calc(95px + var(--safe-bottom))}}
+.tab-bar{position:fixed;bottom:0;left:0;width:100%;background:var(--surface);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:center;padding-bottom:var(--safe-bottom);height:calc(60px + var(--safe-bottom));z-index:50}
+.tab-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--text-muted);cursor:pointer;padding:4px 0;gap:1px;height:100%;border:none;background:none;user-select:none}
+.tab-btn .icon{font-size:22px;line-height:1}
+.tab-btn.active{color:var(--primary)}
+.add-tab-btn{width:56px;height:56px;border-radius:50%;background:var(--primary);color:#fff;font-size:28px;font-weight:bold;display:flex;align-items:center;justify-content:center;cursor:pointer;border:none;box-shadow:0 4px 16px rgba(233,69,96,.45);margin:0 12px;transition:transform .15s;user-select:none}
+.add-tab-btn:active{transform:scale(.9)}
+.tab-content{display:none;padding:0}
+.tab-content.active{display:block}
+.search-bar{position:sticky;top:0;z-index:10;background:var(--bg);display:flex;align-items:center;gap:8px;padding:8px 16px}
+.search-bar input{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-size:15px;transition:border .2s}
+.search-bar input:focus{border-color:var(--accent)}
+.search-bar input::placeholder{color:var(--text-muted)}
+.search-clear{color:var(--text-muted);cursor:pointer;padding:4px 6px;font-size:14px;user-select:none}
+.search-clear:active{color:var(--text)}
+.page-header{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 12px}
+.page-header h2{font-size:20px;font-weight:700}
+.group-title{font-size:15px;font-weight:700;color:var(--primary);padding:16px 16px 8px}
+.card{background:var(--card);border-radius:14px;padding:14px 16px;margin:0 16px 10px;cursor:pointer;position:relative;transition:background .15s}
+.card:active{background:var(--surface)}
+.card-flex{display:flex;gap:12px;align-items:flex-start}
+.card-poster{width:60px;height:85px;border-radius:8px;object-fit:cover;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.3);background:var(--surface)}
+.card-body{flex:1;min-width:0}
+.card-title-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px}
+.card-title{font-size:16px;font-weight:600;color:var(--text);line-height:1.3}
+.card-date{font-size:12px;color:var(--text-muted);white-space:nowrap;margin-left:8px;flex-shrink:0;padding-top:2px}
+.card-sub{font-size:13px;color:var(--text-sec);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card-media{display:flex;gap:6px;margin-top:8px}
+.card-media img{width:44px;height:44px;border-radius:6px;object-fit:cover;background:var(--surface)}
+.card-actions{display:flex;gap:8px;margin-top:8px;justify-content:flex-end}
+.card-actions button{background:none;border:none;cursor:pointer;padding:4px;font-size:16px;color:var(--text-muted);transition:color .15s}
+.card-actions button:active{opacity:.6}
+.card-actions .act-edit{color:var(--accent)!important}
+.card-actions .act-del{color:var(--danger)!important;font-size:15px}
+.empty{text-align:center;padding:80px 20px;color:var(--text-muted)}
+.empty .icon{font-size:48px;margin-bottom:12px}
+.empty p{font-size:15px;line-height:1.6}
+.view-toggle{display:flex;gap:8px;padding:0 16px 12px}
+.view-btn{font-size:13px;padding:7px 16px;border-radius:16px;border:1px solid var(--border);background:var(--surface);color:var(--text-sec);cursor:pointer;user-select:none;transition:all .15s}
+.view-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.65);z-index:100;justify-content:center;align-items:flex-end;overflow:hidden}
+.modal-overlay.show{display:flex}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-box{background:var(--surface);border-radius:20px 20px 0 0;width:100%;max-width:480px;max-height:85vh;overflow-y:auto;padding:24px 20px calc(20px + var(--safe-bottom));animation:slideUp .25s ease-out}
+.modal-box h3{font-size:18px;margin-bottom:16px;font-weight:700}
+.detail-img{width:100%;max-height:260px;object-fit:contain;border-radius:10px;margin-bottom:12px;background:var(--bg)}
+.detail-row{font-size:14px;color:var(--text-sec);margin-bottom:8px;line-height:1.5}
+.detail-row strong{color:var(--text)}
+.form-group{margin-bottom:14px}
+.form-label{font-size:13px;font-weight:600;color:var(--text-sec);margin-bottom:6px;display:block}
+.form-input,.form-textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);font-size:15px;transition:border .2s}
+.form-input:focus,.form-textarea:focus{border-color:var(--primary)}
+.form-textarea{resize:none;min-height:70px;line-height:1.4}
+.form-file-hidden{display:none}
+.form-file-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:10px;font-size:13px;border:1px dashed var(--border);background:var(--bg);color:var(--text-sec);cursor:pointer;transition:border .2s}
+.form-file-btn:active{border-color:var(--accent)}
+.form-file-name{font-size:12px;color:var(--text-muted);margin-left:6px}
+.form-preview{width:100%;max-height:180px;object-fit:contain;border-radius:8px;margin-top:8px;background:var(--bg);display:none}
+.form-preview.show{display:block}
+.form-btns{display:flex;gap:10px;margin-top:18px}
+.form-btns .btn{flex:1;padding:13px;border-radius:12px;font-size:15px;font-weight:600;border:none;cursor:pointer;text-align:center;transition:opacity .15s;user-select:none}
+.form-btns .btn:active{opacity:.8}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-secondary{background:var(--card);color:var(--text-sec)}
+.btn-sm{padding:6px 14px;border-radius:8px;font-size:13px;border:none;cursor:pointer;font-weight:500}
+.sketch-wrap{margin-top:4px}
+.sketch-canvas{width:100%;height:170px;background:var(--bg);border-radius:10px;border:1px solid var(--border);touch-action:none;display:block;cursor:crosshair}
+.toast{position:fixed;top:calc(60px + var(--safe-top));left:50%;transform:translateX(-50%);background:var(--card);color:var(--text);padding:10px 20px;border-radius:10px;font-size:14px;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<div class="content" id="content">
+<div class="search-bar"><input type="search" id="searchInput" placeholder="全局搜索 电影、观鸟..." autocomplete="off" oninput="onSearchInput()"><span class="search-clear" id="searchClear" onclick="clearSearch()">&#x2715;</span></div>
+<div id="searchResults" style="display:none"></div>
+<div id="tab-movies" class="tab-content active"></div>
+<div id="tab-birds" class="tab-content"></div>
+</div>
+<div class="tab-bar" id="tabBar">
+<button class="tab-btn active" data-tab="movies"><span class="icon">&#x1F3AC;</span><span>电影</span></button>
+<div class="add-tab-btn" id="addBtn">+</div>
+<button class="tab-btn" data-tab="birds"><span class="icon">&#x1F426;</span><span>观鸟</span></button>
+</div>
+</div>
+<div class="modal-overlay" id="modalOverlay"></div>
+<div class="toast" id="toast"></div>
+<script>
+var _toastTimer
+function toast(msg){
+  var el=document.getElementById('toast')
+  clearTimeout(_toastTimer);el.textContent=msg;el.classList.add('show')
+  _toastTimer=setTimeout(function(){el.classList.remove('show')},2000)
+}
+var DB=(function(){
+  var db=null
+  return{
+    open:function(){if(db)return Promise.resolve(db);return new Promise(function(res,rej){var req=indexedDB.open('LifeLogDB',2);req.onupgradeneeded=function(e){var d=e.target.result;if(!d.objectStoreNames.contains('movies'))d.createObjectStore('movies',{keyPath:'id',autoIncrement:true});if(!d.objectStoreNames.contains('birds'))d.createObjectStore('birds',{keyPath:'id',autoIncrement:true})};req.onsuccess=function(e){db=e.target.result;res(db)};req.onerror=function(e){rej(e.target.error)}})},
+    all:function(s){return DB.open().then(function(db){return new Promise(function(res){db.transaction(s,'readonly').objectStore(s).getAll().onsuccess=function(e){res(e.target.result)}})})},
+    get:function(s,id){return DB.open().then(function(db){return new Promise(function(res){db.transaction(s,'readonly').objectStore(s).get(Number(id)).onsuccess=function(e){res(e.target.result)}})})},
+    add:function(s,d){return DB.open().then(function(db){return new Promise(function(res){db.transaction(s,'readwrite').objectStore(s).add(d).onsuccess=function(e){res(e.result)}})})},
+    put:function(s,d){return DB.open().then(function(db){return new Promise(function(res){db.transaction(s,'readwrite').objectStore(s).put(d).onsuccess=function(){res()}})})},
+    del:function(s,id){return DB.open().then(function(db){return new Promise(function(res){db.transaction(s,'readwrite').objectStore(s).delete(Number(id)).onsuccess=function(){res()}})})}
+  }
+})()
+function esc(s){if(s==null)return'';var d=document.createElement('div');d.textContent=String(s);return d.innerHTML}
+function $(id){return document.getElementById(id)}
+function val(id){var el=$(id);return el?el.value.trim():''}
+function today(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1+'').padStart(2,'0')+'-'+(d.getDate()+'').padStart(2,'0')}
+function fmtDate(s){if(!s)return'';var p=s.split('-');return p.length===3?parseInt(p[1])+'月'+parseInt(p[2])+'日':s}
+function showModal(html){$('modalOverlay').classList.add('show');$('modalOverlay').innerHTML='<div class="modal-box" id="modalContent" onclick="event.stopPropagation()">'+html+'</div>'}
+function closeModal(){$('modalOverlay').classList.remove('show');$('modalOverlay').innerHTML='';photoData=null;mposterData=null}
+$('modalOverlay').addEventListener('click',function(e){if(e.target===$('modalOverlay'))closeModal()})
+var _searchTimer=null,searchQuery=''
+function onSearchInput(){var q=$('searchInput').value;$('searchClear').style.display=q?'block':'none';clearTimeout(_searchTimer);_searchTimer=setTimeout(function(){doSearch(q)},300)}
+function clearSearch(){searchQuery='';$('searchInput').value='';$('searchResults').style.display='none';$('searchResults').innerHTML='';$('searchClear').style.display='none';var tc=$('tab-'+currentTab);if(tc)tc.style.display=''}
+function doSearch(q){searchQuery=q.trim().toLowerCase();if(!searchQuery){clearSearch();return};document.querySelectorAll('.tab-content').forEach(function(el){el.style.display='none'});Promise.all([DB.all('movies'),DB.all('birds')]).then(function(r){var movies=r[0].filter(function(m){return(m.title&&m.title.toLowerCase().indexOf(searchQuery)>=0)||(m.thoughts&&m.thoughts.toLowerCase().indexOf(searchQuery)>=0)});var birds=r[1].filter(function(b){return(b.species&&b.species.toLowerCase().indexOf(searchQuery)>=0)||(b.location&&b.location.toLowerCase().indexOf(searchQuery)>=0)||(b.features&&b.features.toLowerCase().indexOf(searchQuery)>=0)});var el=$('searchResults'),h='';if(!movies.length&&!birds.length)h='<div class="empty"><div class="icon">&#x1F50D;</div><p>没有找到匹配的结果</p></div>';else{if(movies.length){h+='<div class="group-title">&#x1F3AC; 电影 ('+movies.length+')</div>';movies.forEach(function(m){h+=sMovieCard(m)})}if(birds.length){h+='<div class="group-title">&#x1F426; 观鸟 ('+birds.length+')</div>';birds.forEach(function(b){h+=sBirdCard(b)})}}el.innerHTML=h;el.style.display='block'})}
+function sMovieCard(m){return'<div class="card" data-stype="movie" data-sid="'+m.id+'"><div class="card-flex">'+(m.poster?'<img src="'+m.poster+'" class="card-poster">':'')+'<div class="card-body"><div class="card-title-row"><span class="card-title">'+esc(m.title)+'</span><span class="card-date">'+fmtDate(m.date)+'</span></div>'+(m.thoughts?'<div class="card-sub">'+esc(m.thoughts)+'</div>':'')+'</div></div></div>'}
+function sBirdCard(b){return'<div class="card" data-stype="bird" data-sid="'+b.id+'"><div class="card-flex">'+(b.sketchData?'<img src="'+b.sketchData+'" style="width:100px;height:56px;border-radius:8px;object-fit:contain;flex-shrink:0;background:var(--bg);box-shadow:0 2px 8px rgba(0,0,0,.3)">':'')+'<div class="card-body"><div class="card-title-row"><span class="card-title">'+esc(b.species)+'</span><span class="card-date">'+fmtDate(b.date)+'</span></div>'+(b.location?'<div class="card-sub">&#x1F4CD; '+esc(b.location)+'</div>':'')+(b.features?'<div class="card-sub">'+esc(b.features)+'</div>':'')+'</div></div></div>'}
+$('searchResults').addEventListener('click',function(e){var card=e.target.closest('.card');if(!card)return;var type=card.dataset.stype,id=Number(card.dataset.sid);if(type==='movie')showMovieDetail(id);else showBirdDetail(id)})
+var mposterData=null,currentTab='movies'
+function renderMovies(){DB.all('movies').then(function(all){var g={};all.forEach(function(m){var k=m.date?m.date.substring(0,7):'unknown';(g[k]||(g[k]=[])).push(m)});var keys=Object.keys(g).sort().reverse(),el=$('tab-movies');var h='<div class="page-header"><h2>&#x1F3AC; 观影记录</h2></div>';if(!keys.length)h+='<div class="empty"><div class="icon">&#x1F3AC;</div><p>还没有观影记录<br>点击下方 + 号添加</p></div>';else keys.forEach(function(k){h+='<div class="group-title">'+esc(k)+'</div>';g[k].forEach(function(m){h+=movieCard(m)})});el.innerHTML=h})}
+function movieCard(m){var img=m.poster?'<img src="'+m.poster+'" class="card-poster">':'';var editable='<button class="act-edit" data-action="edit">&#x270F;&#xFE0F;</button><button class="act-del" data-action="del">&#x1F5D1;</button>';return '<div class="card" data-id="'+m.id+'"><div class="card-flex">'+img+'<div class="card-body"><div class="card-title-row"><span class="card-title">'+esc(m.title)+'</span><span class="card-date">'+fmtDate(m.date)+'</span></div>'+(m.thoughts?'<div class="card-sub">'+esc(m.thoughts)+'</div>':'')+'<div class="card-actions">'+editable+'</div></div></div></div>'}
+$('tab-movies').addEventListener('click',function(e){var card=e.target.closest('.card');if(!card)return;var id=Number(card.dataset.id);var action=e.target.closest('[data-action]');if(action){if(action.dataset.action==='edit'){showEditMovie(id);return};if(action.dataset.action==='del'){if(confirm('删除这条记录？'))DB.del('movies',id).then(function(){renderMovies();toast('已删除')});return}}showMovieDetail(id)})
+function showAddMovie(){showModal('<h3>添加观影记录</h3><div class="form-group"><label class="form-label">片名 *</label><input class="form-input" id="f-mtitle" placeholder="输入电影名称" autocomplete="off"></div><div class="form-group"><label class="form-label">日期</label><input class="form-input" id="f-mdate" type="date" value="'+today()+'"></div><div class="form-group"><label class="form-label">感想</label><textarea class="form-textarea" id="f-mthoughts" placeholder="写点感想..." rows="3"></textarea></div><div class="form-group"><label class="form-label">海报照片</label><input type="file" accept="image/*" class="form-file-hidden" id="f-mposter" onchange="handleMPoster(this)"><label class="form-file-btn" for="f-mposter">&#x1F4F7; 选择照片<span class="form-file-name" id="mposter-name"></span></label><img class="form-preview" id="mposter-preview"></div><div class="form-btns"><button class="btn btn-primary" onclick="saveMovie()">保存</button><button class="btn btn-secondary" onclick="closeModal()">取消</button></div>')}
+function handleMPoster(inp){var f=inp.files[0];if(!f){mposterData=null;return}$('mposter-name').textContent=f.name;var r=new FileReader();r.onload=function(e){mposterData=e.target.result;var p=$('mposter-preview');if(p){p.src=mposterData;p.classList.add('show')}};r.readAsDataURL(f)}
+function saveMovie(){var t=val('f-mtitle'),p=mposterData;if(!t){toast('请输入片名');return}mposterData=null;DB.add('movies',{title:t,date:val('f-mdate')||today(),thoughts:val('f-mthoughts'),poster:p||'',createdAt:new Date().toISOString()}).then(function(){closeModal();renderMovies();toast('已添加')})}
+function showMovieDetail(id){DB.get('movies',id).then(function(m){if(!m)return;showModal((m.poster?'<img src="'+m.poster+'" class="detail-img">':'')+'<h3>'+esc(m.title)+'</h3><div class="detail-row">&#x1F4C5; <strong>'+esc(m.date||'未知')+'</strong></div>'+(m.thoughts?'<div class="detail-row">&#x1F4AD; '+esc(m.thoughts)+'</div>':'')+'<div class="form-btns"><button class="btn btn-secondary" onclick="closeModal();showEditMovie('+id+')">&#x270F;&#xFE0F; 编辑</button><button class="btn btn-secondary" onclick="closeModal()">关闭</button></div>')})}
+function showEditMovie(id){DB.get('movies',id).then(function(m){if(!m)return;showModal('<h3>编辑观影记录</h3><div class="form-group"><label class="form-label">片名 *</label><input class="form-input" id="f-mtitle" value="'+esc(m.title)+'" autocomplete="off"></div><div class="form-group"><label class="form-label">日期</label><input class="form-input" id="f-mdate" type="date" value="'+(m.date||today())+'"></div><div class="form-group"><label class="form-label">感想</label><textarea class="form-textarea" id="f-mthoughts" rows="3">'+esc(m.thoughts||'')+'</textarea></div><div class="form-group"><label class="form-label">海报照片</label><input type="file" accept="image/*" class="form-file-hidden" id="f-mposter" onchange="handleMPoster(this)"><label class="form-file-btn" for="f-mposter">&#x1F4F7; 更换照片<span class="form-file-name" id="mposter-name"></span></label>'+(m.poster?'<img class="form-preview show" id="mposter-preview" src="'+m.poster+'">':'<img class="form-preview" id="mposter-preview">')+'</div><div class="form-btns"><button class="btn btn-primary" onclick="updateMovie('+id+')">保存</button><button class="btn btn-secondary" onclick="closeModal();showMovieDetail('+id+')">取消</button></div>');mposterData=m.poster||null})}
+function updateMovie(id){DB.get('movies',id).then(function(m){if(!m)return;var t=val('f-mtitle');if(!t){toast('请输入片名');return}m.title=t;m.date=val('f-mdate')||m.date;m.thoughts=val('f-mthoughts')||'';m.poster=mposterData||m.poster||'';mposterData=null;DB.put('movies',m).then(function(){closeModal();renderMovies();toast('已更新')})})}
+var photoData=null,birdViewMode='timeline'
+function renderBirds(){DB.all('birds').then(function(all){var el=$('tab-birds');var h='<div class="page-header"><h2>&#x1F426; 观鸟记录</h2></div>';h+='<div class="view-toggle"><button class="view-btn'+(birdViewMode==='timeline'?' active':'')+'" data-bvm="timeline">&#x1F4CB; 时间线</button><button class="view-btn'+(birdViewMode==='location'?' active':'')+'" data-bvm="location">&#x1F4CD; 地点</button></div>';if(!all.length){h+='<div class="empty"><div class="icon">&#x1F426;</div><p>还没有观鸟记录<br>点击下方 + 号添加</p></div>';el.innerHTML=h;return}if(birdViewMode==='location'){var g={};all.forEach(function(b){(g[b.location||'未知地点']||(g[b.location||'未知地点']=[])).push(b)});Object.keys(g).sort().forEach(function(loc){h+='<div class="group-title">&#x1F4CD; '+esc(loc)+' <span style="font-weight:400;color:var(--text-muted)">'+g[loc].length+'条</span></div>';g[loc].forEach(function(b){h+=birdCard(b)})})}else all.slice().reverse().forEach(function(b){h+=birdCard(b)});el.innerHTML=h})}
+function birdCard(b){var mh='';var avatar=b.sketchData?'<img src="'+b.sketchData+'" style="width:100px;height:56px;border-radius:8px;object-fit:contain;flex-shrink:0;background:var(--bg);box-shadow:0 2px 8px rgba(0,0,0,.3)">':'';var editable='<button class="act-edit" data-action="edit">&#x270F;&#xFE0F;</button><button class="act-del" data-action="del">&#x1F5D1;</button>';return '<div class="card" data-id="'+b.id+'"><div class="card-flex">'+avatar+'<div class="card-body"><div class="card-title-row"><span class="card-title">'+esc(b.species)+'</span><span class="card-date">'+fmtDate(b.date)+'</span></div>'+(b.location?'<div class="card-sub">&#x1F4CD; '+esc(b.location)+'</div>':'')+(b.features?'<div class="card-sub">'+esc(b.features)+'</div>':'')+mh+'<div class="card-actions">'+editable+'</div></div></div></div>'}
+$('tab-birds').addEventListener('click',function(e){var bvm=e.target.closest('[data-bvm]');if(bvm){birdViewMode=bvm.dataset.bvm;renderBirds();return};var card=e.target.closest('.card');if(!card)return;var id=Number(card.dataset.id);var action=e.target.closest('[data-action]');if(action){if(action.dataset.action==='edit'){showEditBird(id);return};if(action.dataset.action==='del'){if(confirm('删除这条记录？'))DB.del('birds',id).then(function(){renderBirds();toast('已删除')});return}}showBirdDetail(id)})
+function showAddBird(){photoData=null;showModal('<h3>添加观鸟记录</h3><div class="form-group"><label class="form-label">鸟种名称 *</label><input class="form-input" id="f-bspecies" placeholder="输入鸟种名称" autocomplete="off"></div><div class="form-group"><label class="form-label">日期</label><input class="form-input" id="f-bdate" type="date" value="'+today()+'"></div><div class="form-group"><label class="form-label">地点</label><input class="form-input" id="f-blocation" placeholder="观察到的地方" autocomplete="off"></div><div class="form-group"><label class="form-label">特征</label><textarea class="form-textarea" id="f-bfeatures" placeholder="体型、羽毛颜色、翅尾比例、振翅频率、圆翅梯翅、几只、叫声等" rows="2"></textarea></div><div class="form-group"><label class="form-label">照片</label><input type="file" accept="image/*" class="form-file-hidden" id="f-bphoto" onchange="handleBPhoto(this)"><label class="form-file-btn" for="f-bphoto">&#x1F4F7; 选择照片<span class="form-file-name" id="bphoto-name"></span></label><img class="form-preview" id="bphoto-preview"></div><div class="form-group"><label class="form-label">&#x270F;&#xFE0F; 简图</label><div class="sketch-wrap"><canvas class="sketch-canvas" id="sketchCanvas"></canvas></div><button class="btn-sm btn-secondary" onclick="clearSketch()" style="margin-top:4px">清空简图</button></div><div class="form-btns"><button class="btn btn-primary" onclick="saveBird()">保存</button><button class="btn btn-secondary" onclick="closeModal()">取消</button></div>');setTimeout(initSketch,200)}
+function handleBPhoto(inp){var f=inp.files[0];if(!f){photoData=null;return}$('bphoto-name').textContent=f.name;var r=new FileReader();r.onload=function(e){photoData=e.target.result;var p=$('bphoto-preview');if(p){p.src=photoData;p.classList.add('show')}};r.readAsDataURL(f)}
+var skCtx=null,skDrawing=false,skX=0,skY=0
+function initSketch(){var c=$('sketchCanvas');if(!c)return;var rect=c.getBoundingClientRect(),dpr=window.devicePixelRatio;c.width=rect.width*dpr;c.height=rect.height*dpr;skCtx=c.getContext('2d');skCtx.scale(dpr,dpr);skCtx.strokeStyle='#3ecf8e';skCtx.lineWidth=3;skCtx.lineCap='round';skCtx.lineJoin='round';function gp(e){var r=c.getBoundingClientRect(),t=e.touches?e.touches[0]:e;return{x:t.clientX-r.left,y:t.clientY-r.top}};c.onpointerdown=function(e){skDrawing=true;var p=gp(e);skX=p.x;skY=p.y};c.onpointermove=function(e){if(!skDrawing)return;var p=gp(e);skDraw(skX,skY,p.x,p.y);skX=p.x;skY=p.y};c.onpointerup=function(){skDrawing=false};c.onpointerleave=function(){skDrawing=false};c.ontouchstart=function(e){e.preventDefault();skDrawing=true;var p=gp(e);skX=p.x;skY=p.y};c.ontouchmove=function(e){e.preventDefault();if(!skDrawing)return;var p=gp(e);skDraw(skX,skY,p.x,p.y);skX=p.x;skY=p.y};c.ontouchend=function(){skDrawing=false}}
+function skDraw(x1,y1,x2,y2){if(!skCtx)return;skCtx.beginPath();skCtx.moveTo(x1,y1);skCtx.lineTo(x2,y2);skCtx.stroke()}
+function clearSketch(){if(!skCtx)return;skCtx.clearRect(0,0,skCtx.canvas.width,skCtx.canvas.height)}
+function getSketchData(){var c=$('sketchCanvas');return c?c.toDataURL():''}
+function saveBird(){var s=val('f-bspecies'),p=photoData;if(!s){toast('请输入鸟种名称');return}photoData=null;DB.add('birds',{species:s,date:val('f-bdate')||today(),location:val('f-blocation'),features:val('f-bfeatures'),photo:p||'',sketchData:getSketchData(),createdAt:new Date().toISOString()}).then(function(){closeModal();renderBirds();toast('已添加')})}
+function showBirdDetail(id){DB.get('birds',id).then(function(b){if(!b)return;var h='';if(b.photo)h+='<img src="'+b.photo+'" class="detail-img">';if(b.sketchData)h+='<div style="text-align:center;margin-bottom:8px"><img src="'+b.sketchData+'" style="max-height:150px;border-radius:8px;background:var(--bg)"></div>';h+='<h3>&#x1F426; '+esc(b.species)+'</h3><div class="detail-row">&#x1F4C5; <strong>'+esc(b.date||'未知')+'</strong></div>'+(b.location?'<div class="detail-row">&#x1F4CD; '+esc(b.location)+'</div>':'')+(b.features?'<div class="detail-row">'+esc(b.features)+'</div>':'')+'<div class="form-btns"><button class="btn btn-secondary" onclick="closeModal();showEditBird('+id+')">&#x270F;&#xFE0F; 编辑</button><button class="btn btn-secondary" onclick="closeModal()">关闭</button></div>';showModal(h)})}
+function showEditBird(id){DB.get('birds',id).then(function(b){if(!b)return;photoData=b.photo||null;showModal('<h3>编辑观鸟记录</h3><div class="form-group"><label class="form-label">鸟种名称 *</label><input class="form-input" id="f-bspecies" value="'+esc(b.species)+'" autocomplete="off"></div><div class="form-group"><label class="form-label">日期</label><input class="form-input" id="f-bdate" type="date" value="'+(b.date||today())+'"></div><div class="form-group"><label class="form-label">地点</label><input class="form-input" id="f-blocation" value="'+esc(b.location||'')+'" autocomplete="off"></div><div class="form-group"><label class="form-label">特征</label><textarea class="form-textarea" id="f-bfeatures" rows="2">'+esc(b.features||'')+'</textarea></div><div class="form-group"><label class="form-label">照片</label><input type="file" accept="image/*" class="form-file-hidden" id="f-bphoto" onchange="handleBPhoto(this)"><label class="form-file-btn" for="f-bphoto">&#x1F4F7; 更换照片<span class="form-file-name" id="bphoto-name"></span></label>'+(b.photo?'<img class="form-preview show" id="bphoto-preview" src="'+b.photo+'">':'<img class="form-preview" id="bphoto-preview">')+'</div><div class="form-group"><label class="form-label">&#x270F;&#xFE0F; 简图</label><div class="sketch-wrap"><canvas class="sketch-canvas" id="sketchCanvas"></canvas></div><button class="btn-sm btn-secondary" onclick="clearSketch()" style="margin-top:4px">清空简图</button></div><div class="form-btns"><button class="btn btn-primary" onclick="updateBird('+id+')">保存</button><button class="btn btn-secondary" onclick="closeModal();showBirdDetail('+id+')">取消</button></div>');setTimeout(function(){initSketch();if(b.sketchData)setTimeout(function(){var c=$('sketchCanvas');if(!c)return;var i=new Image();i.onload=function(){c.getContext('2d').drawImage(i,0,0,c.width,c.height)};i.src=b.sketchData},100)},200)})}
+function updateBird(id){DB.get('birds',id).then(function(b){if(!b)return;var s=val('f-bspecies');if(!s){toast('请输入鸟种名称');return}b.species=s;b.date=val('f-bdate')||b.date;b.location=val('f-blocation')||'';b.features=val('f-bfeatures')||'';b.photo=photoData||b.photo||'';photoData=null;b.sketchData=getSketchData()||b.sketchData||'';DB.put('birds',b).then(function(){closeModal();renderBirds();toast('已更新')})})}
+function showTab(tab){clearSearch();currentTab=tab;document.querySelectorAll('.tab-content').forEach(function(el){el.classList.remove('active')});document.querySelectorAll('.tab-btn').forEach(function(el){el.classList.remove('active')});var tc=$('tab-'+tab);if(tc)tc.classList.add('active');var tb=document.querySelector('.tab-btn[data-tab="'+tab+'"]');if(tb)tb.classList.add('active');if(tab==='movies')renderMovies();else renderBirds()}
+document.querySelectorAll('.tab-btn').forEach(function(btn){btn.addEventListener('click',function(){showTab(this.dataset.tab)})})
+document.getElementById('addBtn').addEventListener('click',function(){if(currentTab==='movies')showAddMovie();else showAddBird()})
+showTab('movies')
+
+function exportData(){
+  Promise.all([DB.all('movies'),DB.all('birds')]).then(function(r){
+    var data={movies:r[0],birds:r[1]};
+    var b=new Blob([JSON.stringify(data)],{type:'application/json'});
+    var u=URL.createObjectURL(b);
+    var a=document.createElement('a');
+    a.href=u;a.download='LifeLog-'+today()+'.json';
+    document.body.appendChild(a);a.click();
+    document.body.removeChild(a);URL.revokeObjectURL(u);
+    closeModal();toast('已导出 '+r[0].length+' 部电影、'+r[1].length+' 条观鸟记录')
+  })
+}
+function importData(){
+  var inp=document.createElement('input');
+  inp.type='file';inp.accept='.json';
+  inp.onchange=function(){
+    var f=inp.files[0];if(!f)return;
+    var r=new FileReader();
+    r.onload=function(){
+      try{
+        var data=JSON.parse(r.result);
+        if(!data.movies||!data.birds){toast('格式错误');return}
+        DB.open().then(function(db){
+          var tx=db.transaction(['movies','birds'],'readwrite');
+          tx.objectStore('movies').clear();
+          tx.objectStore('birds').clear();
+          data.movies.forEach(function(m){tx.objectStore('movies').add(m)});
+          data.birds.forEach(function(b){tx.objectStore('birds').add(b)});
+          tx.oncomplete=function(){
+            closeModal();toast('已导入');
+            showTab(currentTab)
+          }
+        })
+      }catch(e){toast('文件解析失败')}
+    };
+    r.readAsText(f)
+  };
+  inp.click()
+}
+function showDataMenu(){
+  showModal('<h3>数据管理</h3><div style="display:flex;flex-direction:column;gap:10px"><button class="btn btn-primary" onclick="exportData()">📤 导出所有数据</button><button class="btn btn-primary" onclick="importData()" style="background:var(--green)">📥 导入数据</button><button class="btn btn-secondary" onclick="closeModal()">取消</button></div>')
+}
+var lpTimer=null
+document.getElementById('content').addEventListener('pointerdown',function(e){
+  var hdr=e.target.closest('.page-header');
+  if(!hdr)return;
+  lpTimer=setTimeout(showDataMenu,600)
+})
+document.getElementById('content').addEventListener('pointerup',function(){clearTimeout(lpTimer);lpTimer=null})
+document.getElementById('content').addEventListener('pointermove',function(){clearTimeout(lpTimer);lpTimer=null})
+document.getElementById('content').addEventListener('pointerleave',function(){clearTimeout(lpTimer);lpTimer=null})
+document.getElementById('content').addEventListener('contextmenu',function(e){
+  if(e.target.closest('.page-header'))e.preventDefault()
+})</script>
+</body>
+</html>
